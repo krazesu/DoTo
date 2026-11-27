@@ -1,14 +1,14 @@
 package com.kraze.doto.realtime;
 
-import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Component
 public class SubscriptionRegistry {
     private record Entry(Long userId, Long workspaceId){}
 
