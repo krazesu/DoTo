@@ -41,6 +41,7 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             case SUBSCRIBE -> authorizeSubscription(accessor);
             case UNSUBSCRIBE -> registry.unregister(accessor.getSessionId(), accessor.getSubscriptionId());
             case SEND -> throw new MessagingException("Clients cannot send messages. Use the REST API");
+            default -> {}
         }
         return message;
     }
