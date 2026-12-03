@@ -4,7 +4,7 @@ import java.util.OptionalLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class Topics {
+public final class Topics {
     private Topics(){}
 
     public static final String MEMBERSHIP_QUEUE = "/user/queue/membership";
@@ -14,15 +14,15 @@ public class Topics {
     private static final Pattern WORKSPACE_TOPIC =
             Pattern.compile("^/topic/workspaces/(\\d+)/(tasks|progress|workspace)$");
 
-    private static String tasks(Long workspaceId){
+    public static String tasks(Long workspaceId){
         return "topic/workspaces/"+workspaceId+"/tasks";
     }
 
-    private static String progress(Long workspaceId){
+    public static String progress(Long workspaceId){
         return "topic/workspaces/"+workspaceId+"/progress";
     }
 
-    private String workspaces(Long workspaceId){
+    public static String workspaces(Long workspaceId){
         return "topic/workspaces/"+workspaceId + "/workspace";
     }
 
