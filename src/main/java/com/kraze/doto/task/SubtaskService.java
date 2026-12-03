@@ -5,10 +5,12 @@ import com.kraze.doto.activity.ActivityService;
 import com.kraze.doto.common.exception.BadRequestException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
 import com.kraze.doto.workspace.WorkspaceAccessService;
-import com.kraze.doto.workspace.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.kraze.doto.realtime.RealtimeEvents.TaskChangedEvent;
+import com.kraze.doto.realtime.RealtimeEvents.TaskEventType;
 
 import com.kraze.doto.task.TaskDtos.*;
 
@@ -19,6 +21,8 @@ public class SubtaskService {
     private final SubtaskRepository subtasks;
     private final WorkspaceAccessService access;
     private final ActivityService activity;
+    private final TaskService taskService;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public SubtaskResponse addSubtask(Long taskId, long userId, CreateSubtaskRequest req){
@@ -34,6 +38,7 @@ public class SubtaskService {
         activity.record(task.getWorkspaceId(), userId, ActivityAction.SUBTASK_ADDED, "SUBTASK", subtask.getId(),
                 "Added \"" + subtask.getTitle() + "\" to \"" + task.getTitle() + "\"");
 
+        publish(task, userId);
         return toResponse(subtask);
     }
 
@@ -63,6 +68,7 @@ public class SubtaskService {
         if (!details.isEmpty()) {
             activity.record(task.getWorkspaceId(), userId, ActivityAction.SUBTASK_UPDATED, "SUBTASK",
                     subtask.getId(), details.toString());
+            publish(task, userId);
         }
         return toResponse(subtask);
     }
@@ -80,6 +86,10 @@ public class SubtaskService {
     }
 
     // Helper functions
+    private void publish(Task task, Long actorId){
+        events.publishEvent(new TaskChangedEvent(TaskEventType.SUBTASK_CHANGED, task.getWorkspaceId(), task.getId(), actorId, taskService.viewOf(task)));
+    }
+
     private Task findTask(Long id) {
         return tasks.findById(id).orElseThrow(() -> new ResourceNotFoundException("Task not found"));
     }
