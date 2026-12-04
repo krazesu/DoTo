@@ -27,7 +27,7 @@ public class RealtimeEventListener {
     private final ProgressService progress;
     private final SubscriptionRegistry registry;
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskChanged(TaskChangedEvent event) {
         log.info("Broadcasting {} for task {} to workspace {}", event.type(), event.taskId(), event.workspaceId());
         safely("task event " + event.type(), () -> {
