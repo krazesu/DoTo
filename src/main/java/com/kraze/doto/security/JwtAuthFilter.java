@@ -46,4 +46,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
         chain.doFilter(request, response);
     }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri.startsWith("/api/v1/auth/")
+                || uri.equals("/ws") || uri.startsWith("/ws/")
+                || uri.equals("/ws-test.html");
+    }
 }
