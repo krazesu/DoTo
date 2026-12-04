@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>DoTo real-time test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 60rem; }
+        input { padding: .4rem; margin-right: .5rem; }
+        #token { width: 28rem; }
+        #log { background: #111; color: #ddd; padding: 1rem; height: 26rem; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+        .tasks { color: #7ee787; } .progress { color: #79c0ff; } .workspace { color: #d2a8ff; }
+        .membership { color: #ffa657; } .system { color: #aaa; } .error { color: #ff7b72; }
+    </style>
+</head>
+<body>
+<h2>DoTo real-time test</h2>
+<p>
+    <input id="token" placeholder="JWT access token (from login)">
+    <input id="ws" placeholder="workspace id" size="10">
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+    <button onclick="document.getElementById('log').innerHTML=''">Clear</button>
+</p>
+<div id="log"></div>
+
+<script>
+    let client;
+
+    function log(kind, text) {
+        let body = text;
+        try { body = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* not JSON */ }
+        const el = document.getElementById("log");
+        const line = document.createElement("div");
+        line.className = kind;
+        line.textContent = "[" + new Date().toLocaleTimeString() + "] " + kind + ": " + body;
+        el.prepend(line);
+    }
+
+    function connect() {
+        const token = document.getElementById("token").value.trim();
+        const ws = document.getElementById("ws").value.trim();
+        if (client) client.deactivate();
+
+        client = new StompJs.Client({
+            brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws",
+            connectHeaders: { Authorization: "Bearer " + token },   // checked by the server at CONNECT
+            reconnectDelay: 0,                                      // no auto-reconnect, so errors stay visible
+            heartbeatIncoming: 10000,
+            heartbeatOutgoing: 10000,
+            onConnect: () => {
+                log("system", "Connected");
+                ["tasks", "progress", "workspace"].forEach(t =>
+                    client.subscribe("/topic/workspaces/" + ws + "/" + t, m => log(t, m.body)));
+                client.subscribe("/user/queue/membership", m => log("membership", m.body));
+            },
+            onStompError: f => log("error", f.headers["message"] || f.body),
+            onWebSocketClose: () => log("system", "Connection closed")
+        });
+        client.activate();
+    }
+
+    function disconnect() { if (client) client.deactivate(); }
+</script>
+</body>
+</html>
