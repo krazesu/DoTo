@@ -15,15 +15,15 @@ public final class Topics {
             Pattern.compile("^/topic/workspaces/(\\d+)/(tasks|progress|workspace)$");
 
     public static String tasks(Long workspaceId){
-        return "topic/workspaces/"+workspaceId+"/tasks";
+        return "/topic/workspaces/"+workspaceId+"/tasks";
     }
 
     public static String progress(Long workspaceId){
-        return "topic/workspaces/"+workspaceId+"/progress";
+        return "/topic/workspaces/"+workspaceId+"/progress";
     }
 
     public static String workspaces(Long workspaceId){
-        return "topic/workspaces/"+workspaceId + "/workspace";
+        return "/topic/workspaces/"+workspaceId + "/workspace";
     }
 
     public static OptionalLong workspaceIdOf(String destination){
