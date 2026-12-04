@@ -4,10 +4,14 @@ import com.kraze.doto.common.exception.BadRequestException;
 import com.kraze.doto.common.exception.ConflictException;
 import com.kraze.doto.common.exception.ForbiddenException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
+import com.kraze.doto.realtime.RealtimeEvents;
 import com.kraze.doto.task.TaskRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.kraze.doto.realtime.RealtimeEvents.WorkspaceChangedEvent;
+import com.kraze.doto.realtime.RealtimeEvents.WorkspaceEventType;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.security.SecureRandom;
 import java.util.Comparator;
@@ -26,6 +30,7 @@ public class WorkspaceService {
     private final WorkspaceAccessService access;
     private final TaskRepository tasks;
     private final SecureRandom random = new SecureRandom();
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public WorkspaceResponse createWorkspace(Long userId, CreateWorkspaceRequest req){
@@ -63,6 +68,8 @@ public class WorkspaceService {
         Workspace w = findWorkspace(workspaceId);
         w.setName(req.name().trim());
         w.setDescription(req.description());
+
+        publish(WorkspaceEventType.WORKSPACE_UPDATED, workspaceId, userId, null, null, w.getName());
         return toResponse(w, me.getRole());
     }
 
@@ -70,6 +77,7 @@ public class WorkspaceService {
     public void deleteWorkspace(Long workspaceId, Long userId){
         access.requireRole(workspaceId, userId, WorkspaceRole.OWNER);
         workspaces.deleteById(workspaceId);
+        publish(WorkspaceEventType.WORKSPACE_DELETED, workspaceId, userId, null, null, null);
     }
 
     @Transactional
@@ -82,6 +90,7 @@ public class WorkspaceService {
         }
 
         members.save(new WorkspaceMember(w.getId(), userId, WorkspaceRole.MEMBER));
+        publish(WorkspaceEventType.MEMBER_JOINED, w.getId(), userId, userId, WorkspaceRole.MEMBER, null);
         return toResponse(w, WorkspaceRole.MEMBER);
     }
 
@@ -106,6 +115,8 @@ public class WorkspaceService {
         }
 
         target.setRole(req.role());
+
+        publish(WorkspaceEventType.ROLE_CHANGED, workspaceId, actorId, targetUserId, req.role(), null);
         return members.findMembers(workspaceId).stream()
                 .filter(m -> m.userId().equals(targetUserId))
                 .findFirst()
@@ -133,9 +144,15 @@ public class WorkspaceService {
         }
         tasks.unassignUser(workspaceId, targetUserId);
         members.delete(target);
+
+        publish(leavingSelf? WorkspaceEventType.MEMBER_LEFT : WorkspaceEventType.MEMBER_REMOVED, workspaceId, actorId, targetUserId, null, null);
     }
 
     //Helper functions
+    private void publish(WorkspaceEventType type, Long workspaceId, Long actorId, Long affectedUserId, WorkspaceRole role, String name){
+        events.publishEvent(new WorkspaceChangedEvent(type, workspaceId, actorId, affectedUserId, role, name));
+    }
+
     private Workspace findWorkspace(Long workspaceId){
         return workspaces.findById(workspaceId)
                 .orElseThrow(() -> new RuntimeException("Workspace not found"));

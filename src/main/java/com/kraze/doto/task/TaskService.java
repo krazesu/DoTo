@@ -8,6 +8,7 @@ import com.kraze.doto.common.exception.BadRequestException;
 import com.kraze.doto.common.exception.ConflictException;
 import com.kraze.doto.common.exception.ForbiddenException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
+import com.kraze.doto.realtime.RealtimeEvents;
 import com.kraze.doto.user.User;
 import com.kraze.doto.user.UserRepository;
 import com.kraze.doto.workspace.WorkspaceAccessService;
@@ -15,11 +16,14 @@ import com.kraze.doto.workspace.WorkspaceMember;
 import com.kraze.doto.workspace.WorkspaceMemberRepository;
 import com.kraze.doto.workspace.WorkspaceRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.kraze.doto.realtime.RealtimeEvents.TaskChangedEvent;
+import com.kraze.doto.realtime.RealtimeEvents.TaskEventType;
 
 import com.kraze.doto.task.TaskDtos.*;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +41,7 @@ public class TaskService {
     private final WorkspaceMemberRepository members;
     private final WorkspaceAccessService access;
     private final ActivityService activity;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public TaskResponse createTask(Long workspaceId, Long userId, CreateTaskRequest req){
@@ -57,7 +62,10 @@ public class TaskService {
         tasks.save(task);
 
         activity.record(workspaceId, userId, ActivityAction.TASK_CREATED, "TASK",task.getId(), "Created \"" + task.getTitle() + "\"");
-        return single(task);
+
+        TaskResponse view = single(task);
+        publish(TaskEventType.TASK_CREATED, task, view, userId);
+        return view;
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +106,9 @@ public class TaskService {
         tasks.saveAndFlush(task);
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_UPDATED, "TASK",task.getId(), "Edited \"" + task.getTitle() + "\"");
-        return single(task);
+        TaskResponse view =  single(task);
+        publish(TaskEventType.TASK_UPDATED, task, view, userId);
+        return view;
     }
 
     @Transactional
@@ -117,7 +127,9 @@ public class TaskService {
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_STATUS_CHANGED, "TASK", task.getId(),
                 "Moved \"" + task.getTitle() + "\" from " + oldStatus + " to " + req.status());
 
-        return single(task);
+        TaskResponse view = single(task);
+        publish(TaskEventType.TASK_STATUS_CHANGED, task, view, userId);
+        return view;
     }
 
     @Transactional
@@ -144,7 +156,9 @@ public class TaskService {
         tasks.saveAndFlush(task);
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_ASSIGNED, "TASK", task.getId(), details);
-        return single(task);
+        TaskResponse view = single(task);
+        publish(TaskEventType.TASK_ASSIGNED, task, view, userId);
+        return view;
     }
 
     @Transactional
@@ -158,11 +172,11 @@ public class TaskService {
         }
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_DELETED, "TASK", task.getId(), "Deleted \"" + task.getTitle() + "\"");
+        publish(TaskEventType.TASK_DELETED, task, null, userId);
         tasks.delete(task);
     }
 
     //Helper functions
-
     private Task findTask(Long taskId){
         return tasks.findById(taskId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
@@ -172,6 +186,14 @@ public class TaskService {
         if(!members.existsByWorkspaceIdAndUserId(workspaceId, assigneeId)){
             throw new BadRequestException("The assignee must be a member of this workspace");
         }
+    }
+
+    private void publish(TaskEventType type, Task task,TaskResponse view, Long actorId){
+        events.publishEvent(new TaskChangedEvent(type, task.getWorkspaceId(), task.getId(), actorId, view));
+    }
+
+    public TaskResponse viewOf(Task task){
+        return single(task);
     }
 
     private TaskResponse single(Task task){
