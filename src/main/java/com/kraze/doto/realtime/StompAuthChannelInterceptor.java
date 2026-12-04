@@ -84,5 +84,6 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         }
 
         registry.register(accessor.getSessionId(), accessor.getSubscriptionId(), user.id(), workspaceId.getAsLong());
+        log.info("User {} subscribed to {}", user.id(), destination);
     }
 }
