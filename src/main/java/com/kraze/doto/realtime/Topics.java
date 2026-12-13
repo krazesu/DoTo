@@ -26,6 +26,10 @@ public final class Topics {
         return "/topic/workspaces/"+workspaceId + "/workspace";
     }
 
+    public static String collaboration(Long workspaceId){
+        return "/topic/workspaces/"+workspaceId+"/collaboration";
+    }
+
     public static OptionalLong workspaceIdOf(String destination){
         if(destination == null){
             return OptionalLong.empty();

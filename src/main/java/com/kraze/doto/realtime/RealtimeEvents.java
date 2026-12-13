@@ -1,5 +1,9 @@
 package com.kraze.doto.realtime;
 
+import com.kraze.doto.attachment.AttachmentResponse;
+import com.kraze.doto.comment.CommentDtos.CommentResponse;
+import com.kraze.doto.notification.NotificationResponse;
+
 import com.kraze.doto.common.dto.UserSummary;
 import com.kraze.doto.task.TaskDtos.TaskResponse;
 import com.kraze.doto.user.User;
@@ -28,6 +32,14 @@ public class RealtimeEvents {
         WORKSPACE_DELETED
     }
 
+    public enum CollaborationEventType{
+        COMMENT_ADDED,
+        COMMENT_UPDATED,
+        COMMENT_DELETED,
+        ATTACHMENT_ADDED,
+        ATTACHMENT_DELETED
+    }
+
     public record TaskChangedEvent(TaskEventType type,
                                    Long workspaceId,
                                    Long taskId,
@@ -40,6 +52,14 @@ public class RealtimeEvents {
                                         Long affectedUserId,
                                         WorkspaceRole role,
                                         String name){}
+
+    public record CollaborationChangedEvent(CollaborationEventType type,
+                                            Long workspaceId,
+                                            Long taskId,
+                                            Long actorId,
+                                            Long targetId,
+                                            CommentResponse comment,
+                                            AttachmentResponse attachment){}
 
     public record TaskEvent(TaskEventType type,
                             Long workspaceId,
@@ -55,4 +75,13 @@ public class RealtimeEvents {
                                  String name,
                                  UserSummary actor,
                                  Instant occurredAt){}
+
+    public record CollaborationEvent(CollaborationEventType type,
+                                     Long workspaceId,
+                                     Long taskId,
+                                     Long targetId,
+                                     CommentResponse comment,
+                                     AttachmentResponse attachment,
+                                     UserSummary actor,
+                                     Instant occuredAt){}
 }
