@@ -3,7 +3,6 @@ package com.kraze.doto.notification;
 import com.kraze.doto.common.dto.PageResponse;
 import com.kraze.doto.common.dto.UserSummary;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
-import com.kraze.doto.realtime.RealtimeEvents;
 import com.kraze.doto.task.Task;
 import com.kraze.doto.task.TaskRepository;
 import com.kraze.doto.task.TaskStatus;
@@ -163,13 +162,14 @@ public class NotificationService {
 
     //saves one notification and announces it
     boolean create(Long userId, Long workspaceId, NotificationType type, Long taskId, Long actorId, String message, String dedupeKey){
-        if(dedupeKey == null && notifications.existsByUserIdAndDedupeKey(userId, dedupeKey)){
+        if(dedupeKey != null && notifications.existsByUserIdAndDedupeKey(userId, dedupeKey)){
             return false;
         }
 
         Notification notification = new Notification();
         notification.setUserId(userId);
         notification.setWorkspaceId(workspaceId);
+        notification.setTaskId(taskId);
         notification.setActorId(actorId);
         notification.setType(type);
         notification.setMessage(message.length() > 300 ? message.substring(0, 300) : message);
