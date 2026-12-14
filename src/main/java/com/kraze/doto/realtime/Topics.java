@@ -7,12 +7,16 @@ import java.util.regex.Pattern;
 public final class Topics {
     private Topics(){}
 
+    //What client subscribes to for its own membership messages
     public static final String MEMBERSHIP_QUEUE = "/user/queue/membership";
-
     public static final String MEMBERSHIP_QUEUE_SERVER = "/queue/membership";
 
+    //What a client subscribes to for its own notifications
+    public static final String NOTIFICATIONS_QUEUE = "/user/queue/notifications";
+    public static final String NOTIFICATIONS_QUEUE_SERVER = "/queue/notifications";
+
     private static final Pattern WORKSPACE_TOPIC =
-            Pattern.compile("^/topic/workspaces/(\\d+)/(tasks|progress|workspace)$");
+            Pattern.compile("^/topic/workspaces/(\\d+)/(tasks|progress|workspace|collaboration)$");
 
     public static String tasks(Long workspaceId){
         return "/topic/workspaces/"+workspaceId+"/tasks";

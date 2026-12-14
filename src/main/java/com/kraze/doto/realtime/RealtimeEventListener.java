@@ -1,13 +1,9 @@
 package com.kraze.doto.realtime;
 
+import com.kraze.doto.notification.NotificationService;
 import com.kraze.doto.realtime.RealtimeEvents.*;
 import com.kraze.doto.common.dto.UserSummary;
 import com.kraze.doto.progress.ProgressService;
-import com.kraze.doto.realtime.RealtimeEvents.TaskChangedEvent;
-import com.kraze.doto.realtime.RealtimeEvents.TaskEvent;
-import com.kraze.doto.realtime.RealtimeEvents.WorkspaceChangedEvent;
-import com.kraze.doto.realtime.RealtimeEvents.WorkspaceEvent;
-import com.kraze.doto.realtime.RealtimeEvents.WorkspaceEventType;
 import com.kraze.doto.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +22,9 @@ public class RealtimeEventListener {
     private final UserRepository users;
     private final ProgressService progress;
     private final SubscriptionRegistry registry;
+    private final NotificationService notificationService;
 
+    /** Pushes the task change, then a fresh progress summary, to everyone in the workspace. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskChanged(TaskChangedEvent event) {
         log.info("Broadcasting {} for task {} to workspace {}", event.type(), event.taskId(), event.workspaceId());
@@ -38,6 +36,7 @@ public class RealtimeEventListener {
         });
     }
 
+    /** Pushes membership and workspace changes, and keeps subscription access in sync. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onWorkspaceChanged(WorkspaceChangedEvent event) {
         safely("workspace event " + event.type(), () -> {
@@ -65,6 +64,23 @@ public class RealtimeEventListener {
         });
     }
 
+    /** Pushes a comment or attachment change to everyone in the workspace*/
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onCollaboration(CollaborationChangedEvent event) {
+        safely("collaboration event " + event.type(),
+                () -> messaging.convertAndSend(Topics.collaboration(event.workspaceId()),
+                        new CollaborationEvent(event.type(), event.workspaceId(), event.taskId(), event.targetId(), event.comment(), event.attachment(), summary(event.actorId()), Instant.now())));
+    }
+
+    /** Pushes a new notification, with the recepient's unread total, to that user's personal queue only*/
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onNotificationCreated(NotificationCreatedEvent event) {
+        safely("notification for user " + event.userId(),
+                () -> messaging.convertAndSendToUser(String.valueOf(event.userId()), Topics.NOTIFICATIONS_QUEUE_SERVER,
+                        new NotificationPush(event.notification(), notificationService.unreadCount(event.userId()))));
+    }
+
+    //Helper functions
     private UserSummary summary(Long userId) {
         if(userId == null) return null;
 

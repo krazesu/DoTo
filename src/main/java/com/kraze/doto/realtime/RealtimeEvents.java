@@ -87,4 +87,7 @@ public class RealtimeEvents {
                                      AttachmentResponse attachment,
                                      UserSummary actor,
                                      Instant occuredAt){}
+
+    public record NotificationPush(NotificationResponse notification,
+                                   long unreadCount){}
 }
