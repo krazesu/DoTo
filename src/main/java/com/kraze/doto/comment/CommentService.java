@@ -6,6 +6,7 @@ import com.kraze.doto.common.dto.PageResponse;
 import com.kraze.doto.common.dto.UserSummary;
 import com.kraze.doto.common.exception.ForbiddenException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
+import com.kraze.doto.notification.NotificationService;
 import com.kraze.doto.realtime.RealtimeEvents.CollaborationChangedEvent;
 import com.kraze.doto.realtime.RealtimeEvents.CollaborationEventType;
 import com.kraze.doto.task.Task;
@@ -39,7 +40,7 @@ public class CommentService {
     private final UserRepository users;
     private final WorkspaceAccessService access;
     private final ActivityService activity;
-    //private final NotificationService notifications;
+    private final NotificationService notifications;
     private final ApplicationEventPublisher events;
 
     @Transactional
@@ -55,6 +56,8 @@ public class CommentService {
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.COMMENT_ADDED, "COMMENT", comment.getId(),
                 "Commented on \"" + task.getTitle() + "\"");
+
+        notifications.notifyComment(task, comment.getBody(), userId);
 
         CommentResponse view = toResponses(List.of(comment)).get(0);
         publish(CollaborationEventType.COMMENT_ADDED, task, userId, comment.getId(), view);
