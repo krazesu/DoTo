@@ -61,6 +61,9 @@ public class RealtimeEvents {
                                             CommentResponse comment,
                                             AttachmentResponse attachment){}
 
+    public record NotificationCreatedEvent(Long userId,
+                                           NotificationResponse notification){}
+
     public record TaskEvent(TaskEventType type,
                             Long workspaceId,
                             Long taskId,
