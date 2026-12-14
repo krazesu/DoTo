@@ -49,7 +49,7 @@ public class AttachmentService {
 
     private final AttachmentRepository attachments;
     private final TaskRepository tasks;
-    private UserRepository users;
+    private final UserRepository users;
     private final WorkspaceAccessService access;
     private final ActivityService activity;
     private final FileStorage storage;
@@ -136,7 +136,7 @@ public class AttachmentService {
 
         boolean isUploader = attachment.getUploaderId().equals(userId);
         if(!isUploader && !me.getRole().atLeast(WorkspaceRole.ADMIN)) {
-            throw new ForbiddenException("Only the uploade, an admin, or the owner can delete this file");
+            throw new ForbiddenException("Only the uploader, an admin, or the owner can delete this file");
         }
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.ATTACHMENT_DELETED, "ATTACHMENT", attachment.getId(), "Removed \"" + attachment.getFileName() + "\" from \"" + task.getTitle() + "\"");
@@ -182,7 +182,7 @@ public class AttachmentService {
     //response builder for a list of attachments
     private List<AttachmentResponse> toResponses(List<Attachment> list){
         Set<Long> uploaderIds = list.stream().map(Attachment::getUploaderId).collect(Collectors.toSet());
-        Map<Long, UserSummary> uploaders = uploaderIds.isEmpty()? Map.of()
+        Map<Long, UserSummary> uploaders = uploaderIds.isEmpty() ? Map.of()
                 : users.findAllById(uploaderIds).stream().collect(Collectors.toMap(User::getId,
                 u -> new UserSummary(u.getId(), u.getUsername(), u.getDisplayName())));
 
