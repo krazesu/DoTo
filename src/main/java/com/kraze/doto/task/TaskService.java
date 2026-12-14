@@ -2,12 +2,14 @@ package com.kraze.doto.task;
 
 import com.kraze.doto.activity.ActivityAction;
 import com.kraze.doto.activity.ActivityService;
+import com.kraze.doto.attachment.AttachmentCleanup;
 import com.kraze.doto.common.dto.PageResponse;
 import com.kraze.doto.common.dto.UserSummary;
 import com.kraze.doto.common.exception.BadRequestException;
 import com.kraze.doto.common.exception.ConflictException;
 import com.kraze.doto.common.exception.ForbiddenException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
+import com.kraze.doto.notification.NotificationService;
 import com.kraze.doto.realtime.RealtimeEvents;
 import com.kraze.doto.user.User;
 import com.kraze.doto.user.UserRepository;
@@ -42,6 +44,8 @@ public class TaskService {
     private final WorkspaceAccessService access;
     private final ActivityService activity;
     private final ApplicationEventPublisher events;
+    private final NotificationService notificationService;
+    private final AttachmentCleanup attachmentCleanup;
 
     @Transactional
     public TaskResponse createTask(Long workspaceId, Long userId, CreateTaskRequest req){
@@ -62,6 +66,8 @@ public class TaskService {
         tasks.save(task);
 
         activity.record(workspaceId, userId, ActivityAction.TASK_CREATED, "TASK",task.getId(), "Created \"" + task.getTitle() + "\"");
+
+        notificationService.notifyAssigned(task, userId, task.getAssigneeId());
 
         TaskResponse view = single(task);
         publish(TaskEventType.TASK_CREATED, task, view, userId);
@@ -156,6 +162,9 @@ public class TaskService {
         tasks.saveAndFlush(task);
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_ASSIGNED, "TASK", task.getId(), details);
+
+        notificationService.notifyAssigned(task, userId, newAssignee);
+
         TaskResponse view = single(task);
         publish(TaskEventType.TASK_ASSIGNED, task, view, userId);
         return view;
@@ -172,7 +181,9 @@ public class TaskService {
         }
 
         activity.record(task.getWorkspaceId(), userId, ActivityAction.TASK_DELETED, "TASK", task.getId(), "Deleted \"" + task.getTitle() + "\"");
+
         publish(TaskEventType.TASK_DELETED, task, null, userId);
+        attachmentCleanup.scheduleForTask(task.getId());
         tasks.delete(task);
     }
 
