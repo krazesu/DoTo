@@ -176,7 +176,7 @@ public class AttachmentService {
     }
 
     private void publish(CollaborationEventType type, Task task, Long actorId, Long attachmentId, AttachmentResponse view){
-        events.publishEvent(new CollaborationChangedEvent(type, task.getWorkspaceId(), task.getId(), actorId, attachmentId, null, view))
+        events.publishEvent(new CollaborationChangedEvent(type, task.getWorkspaceId(), task.getId(), actorId, attachmentId, null, view));
     }
 
     //response builder for a list of attachments
