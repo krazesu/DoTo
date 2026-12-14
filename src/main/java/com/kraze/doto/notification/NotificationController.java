@@ -2,6 +2,7 @@ package com.kraze.doto.notification;
 
 import com.kraze.doto.common.dto.PageResponse;
 import com.kraze.doto.security.AuthenticatedUser;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -9,8 +10,9 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
+@RequiredArgsConstructor
 public class NotificationController {
-    private NotificationService service;
+    private final NotificationService service;
 
     @GetMapping
     public PageResponse<NotificationResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
