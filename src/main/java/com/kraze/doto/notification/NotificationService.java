@@ -88,7 +88,7 @@ public class NotificationService {
     @Transactional
     public int createDueSoonNotifications(LocalDate today){
         int created = 0;
-        List<Task> due = tasks.findByAssigneeIdIsNotNullAndStatusNotAndDueDateBeforeBetween(TaskStatus.DONE, today, today.plusDays(1));
+        List<Task> due = tasks.findByAssigneeIdIsNotNullAndStatusNotAndDueDateBetween(TaskStatus.DONE, today, today.plusDays(1));
 
         for(Task task : due){
             String when = task.getDueDate().equals(today) ? "today" : "tomorrow";
@@ -112,7 +112,7 @@ public class NotificationService {
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
 
         Page<Notification> result = unreadOnly
-                ? notifications.findByUserdIdAndSeenFalse(userId, pageable)
+                ? notifications.findByUserIdAndSeenFalse(userId, pageable)
                 : notifications.findByUserId(userId, pageable);
 
         return PageResponse.of(toResponses(result.getContent()), result);

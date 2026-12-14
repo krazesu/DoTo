@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface NotificationRepository  extends JpaRepository<Notification, Long> {
     Page<Notification> findByUserId(Long userId, Pageable pageable);
 
-    Page<Notification> findByUserdIdAndSeenFalse(Long userId, Pageable pageable);
+    Page<Notification> findByUserIdAndSeenFalse(Long userId, Pageable pageable);
 
     long countByUserIdAndSeenFalse(Long userId);
 
@@ -32,7 +32,7 @@ public interface NotificationRepository  extends JpaRepository<Notification, Lon
     @Query("""
             DELETE
             FROM Notification n
-            WHERE n.workspaceId = :workspaceId AND n.userId := userId
+            WHERE n.workspaceId = :workspaceId AND n.userId = :userId
             """)
     int deleteForMember(@Param("workspaceId") Long workspaceId, @Param("userId") Long userId);
 }
