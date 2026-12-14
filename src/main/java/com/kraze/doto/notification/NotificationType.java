@@ -1,4 +1,8 @@
 package com.kraze.doto.notification;
 
-public class NotificationType {
+public enum NotificationType {
+    TASK_ASSIGNED,
+    COMMENT_ADDED,
+    MENTION,
+    DUE_SOON
 }
