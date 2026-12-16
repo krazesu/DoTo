@@ -11,6 +11,7 @@
         #log { background: #111; color: #ddd; padding: 1rem; height: 26rem; overflow: auto; font-size: 12px; white-space: pre-wrap; }
         .tasks { color: #7ee787; } .progress { color: #79c0ff; } .workspace { color: #d2a8ff; }
         .membership { color: #ffa657; } .system { color: #aaa; } .error { color: #ff7b72; }
+        .collaboration { color: #f2cc60; } .notification { color: #ff7bd0; }
     </style>
 </head>
 <body>
@@ -50,9 +51,10 @@
             heartbeatOutgoing: 10000,
             onConnect: () => {
                 log("system", "Connected");
-                ["tasks", "progress", "workspace"].forEach(t =>
+                ["tasks", "progress", "workspace", "collaboration"].forEach(t =>
                     client.subscribe("/topic/workspaces/" + ws + "/" + t, m => log(t, m.body)));
                 client.subscribe("/user/queue/membership", m => log("membership", m.body));
+                client.subscribe("/user/queue/notifications", m => log("notification", m.body));
             },
             onStompError: f => log("error", f.headers["message"] || f.body),
             onWebSocketClose: () => log("system", "Connection closed")

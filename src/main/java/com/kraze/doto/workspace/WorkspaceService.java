@@ -1,9 +1,11 @@
 package com.kraze.doto.workspace;
 
+import com.kraze.doto.attachment.AttachmentCleanup;
 import com.kraze.doto.common.exception.BadRequestException;
 import com.kraze.doto.common.exception.ConflictException;
 import com.kraze.doto.common.exception.ForbiddenException;
 import com.kraze.doto.common.exception.ResourceNotFoundException;
+import com.kraze.doto.notification.NotificationRepository;
 import com.kraze.doto.realtime.RealtimeEvents;
 import com.kraze.doto.task.TaskRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,8 @@ public class WorkspaceService {
     private final TaskRepository tasks;
     private final SecureRandom random = new SecureRandom();
     private final ApplicationEventPublisher events;
+    private final AttachmentCleanup attachmentCleanup;
+    private final NotificationRepository notifications;
 
     @Transactional
     public WorkspaceResponse createWorkspace(Long userId, CreateWorkspaceRequest req){
@@ -76,6 +80,8 @@ public class WorkspaceService {
     @Transactional
     public void deleteWorkspace(Long workspaceId, Long userId){
         access.requireRole(workspaceId, userId, WorkspaceRole.OWNER);
+
+        attachmentCleanup.scheduleForWorkspace(workspaceId);
         workspaces.deleteById(workspaceId);
         publish(WorkspaceEventType.WORKSPACE_DELETED, workspaceId, userId, null, null, null);
     }
@@ -143,6 +149,8 @@ public class WorkspaceService {
             }
         }
         tasks.unassignUser(workspaceId, targetUserId);
+        notifications.deleteForMember(workspaceId, targetUserId);
+
         members.delete(target);
 
         publish(leavingSelf? WorkspaceEventType.MEMBER_LEFT : WorkspaceEventType.MEMBER_REMOVED, workspaceId, actorId, targetUserId, null, null);

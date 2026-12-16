@@ -71,13 +71,13 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         }
         String destination = accessor.getDestination();
 
-        if(Topics.MEMBERSHIP_QUEUE.equals(destination)){
+        if (Topics.MEMBERSHIP_QUEUE.equals(destination) || Topics.NOTIFICATIONS_QUEUE.equals(destination)) {
             return;
         }
 
         OptionalLong workspaceId = Topics.workspaceIdOf(destination);
         if(workspaceId.isEmpty()){
-            throw new MessagingException("Unknown destination");
+            throw new MessagingException("Unknown destination: " + destination);
         }
         if(!members.existsByWorkspaceIdAndUserId(workspaceId.getAsLong(), user.id())){
             throw new MessagingException("You are not a member of this workspace");

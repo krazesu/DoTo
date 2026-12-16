@@ -52,4 +52,7 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
             WHERE t.workspaceId = :workspaceId AND t.assigneeId = :userId
             """)
     int unassignUser(@Param("workspaceId") Long workspaceId, @Param("userId") Long userId);
+
+    //Unfinished, assigned tasks due between two dates (inclusive). Used by the due-date reminder job.
+    List<Task> findByAssigneeIdIsNotNullAndStatusNotAndDueDateBetween(TaskStatus status, LocalDate from, LocalDate to);
 }

@@ -156,5 +156,46 @@ class WorkspaceServiceTest {
         assertEquals(WorkspaceRole.MEMBER, deletedMember.getRole());
     }
 
+    @Test
+    void removeMember_ownerCannotBeRemoved(){
+        WorkspaceMember owner = member(5L, 1L, WorkspaceRole.OWNER);
+        when(access.requireMember(5L, 1L)).thenReturn(owner);
+        when(members.findByWorkspaceIdAndUserId(5L, 1L)).thenReturn(Optional.of(owner));
 
+        assertThrows(ConflictException.class, () -> service.removeMember(5L, 1L, 1L));
+        verify(members, never()).delete(any());
+    }
+
+    @Test
+    void removeMember_plainMemberCannotRemoveSomeoneElse(){
+        when(access.requireMember(5L, 1L)).thenReturn(member(5L, 1L, WorkspaceRole.MEMBER));
+        when(members.findByWorkspaceIdAndUserId(5L, 2L)).thenReturn(Optional.of(member(5L, 2L, WorkspaceRole.MEMBER)));;
+
+        assertThrows(ForbiddenException.class, () -> service.removeMember(5L, 1L, 2L));
+        verify(members, never()).delete(any());
+    }
+
+    @Test
+    void removeMember_adminCannotRemoveAnotherAdmin() {
+        when(access.requireMember(5L, 2L)).thenReturn(member(5L, 2L, WorkspaceRole.ADMIN));
+        when(members.findByWorkspaceIdAndUserId(5L, 3L)).thenReturn(Optional.of(member(5L, 3L, WorkspaceRole.ADMIN)));
+
+        assertThrows(ForbiddenException.class, () -> service.removeMember(5L, 2L, 3L));
+        verify(members, never()).delete(any());
+    }
+
+    @Test
+    void removeMember_adminCanRemoveRegularMember() {
+        WorkspaceMember target = member(5L, 3L, WorkspaceRole.MEMBER);
+        when(access.requireMember(5L, 2L)).thenReturn(member(5L, 2L, WorkspaceRole.ADMIN));
+        when(members.findByWorkspaceIdAndUserId(5L, 3L)).thenReturn(Optional.of(target));
+
+        service.removeMember(5L, 2L, 3L);
+
+        ArgumentCaptor<WorkspaceMember>  serviceCaptor = ArgumentCaptor.forClass(WorkspaceMember.class);
+        verify(members).delete(serviceCaptor.capture());
+        assertEquals(target.getWorkspaceId(), serviceCaptor.getValue().getWorkspaceId());
+        assertEquals(target.getUserId(), serviceCaptor.getValue().getUserId());
+        assertEquals(target.getRole(), serviceCaptor.getValue().getRole());
+    }
 }
